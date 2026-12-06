@@ -22,6 +22,8 @@ def register():
     full_name = data.get('full_name')
     email = data.get('email')
     password = data.get('password')
+    
+    admin_setup_secret = data.get('admin_setup_secret')
 
     if not full_name or not email or not password:
         return jsonify({
@@ -32,7 +34,8 @@ def register():
     result, status_code = register_user(
     full_name,
     email,
-    password 
+    password,
+    admin_setup_secret
     )
 
     if status_code != 201:
@@ -46,6 +49,7 @@ def register():
             "id": result["user"].id,
             "full_name": result["user"].full_name,
             "email": result["user"].email,
+            "role": result["user"].role,
             "is_verified": result["user"].is_verified
         },
         "email_sent": result["email_sent"]

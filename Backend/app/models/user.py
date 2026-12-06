@@ -54,3 +54,11 @@ class User(db.Model):
         db.DateTime(timezone=True),
         nullable=True
     )
+    
+    products = db.relationship(
+        'Product',
+        backref='creator',
+        lazy=True
+    )
+    
+    
