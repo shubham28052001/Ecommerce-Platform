@@ -6,14 +6,14 @@ from app.services.product_service import create_product
 
 product_bp = Blueprint('product', __name__)
 
-@product_bp.route('/products', methods=['POST'])
+@product_bp.route('/', methods=['POST'])
 @jwt_required()
 @admin_required
 def add_product():
     
     data = request.get_json()
     
-    admin_id = get_jwt_identity()  # Get the admin ID from the JWT token
+    admin_id = int(get_jwt_identity()) 
     
     product = create_product(data, admin_id)
     

@@ -4,7 +4,7 @@ from app.routes.health import health_bp
 from app.routes.auth import auth_bp
 from app.routes.product import product_bp
 from app.extensions import db, migrate, jwt, bcrypt,mail
-from app.models import User,product,TokenBlocklist
+from app.models import User,product
 from app.models.token_blocklist import TokenBlocklist 
 
 
