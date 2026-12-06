@@ -3,6 +3,7 @@ from config import Config
 from app.routes.health import health_bp
 from app.routes.auth import auth_bp
 from app.routes.product import product_bp
+from app.routes.category import category_bp
 from app.extensions import db, migrate, jwt, bcrypt,mail
 from app.models import User,product
 from app.models.token_blocklist import TokenBlocklist 
@@ -26,4 +27,5 @@ def create_app():
     app.register_blueprint(health_bp, url_prefix='/api')
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(product_bp, url_prefix='/api/products')
+    app.register_blueprint(category_bp, url_prefix='/api/categories')
     return app

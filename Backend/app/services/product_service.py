@@ -20,3 +20,62 @@ def create_product(data,admin_id):
     db.session.add(product)
     db.session.commit()
     return product
+
+def get_all_products(user):
+    query = Product.query
+
+    if user.role != 'admin':
+        query = query.filter_by(status='active')
+
+    products = query.order_by(Product.created_at.desc()).all()
+
+    return products
+
+def get_product_by_id(user, product_id):
+    query = Product.query.filter_by(id=product_id)
+
+    if user.role != 'admin':
+        query = query.filter_by(status='active')
+
+    return query.first()
+
+def update_product(product_id, data):
+    update_fields = {
+        'name',
+        'slug',
+        'description',
+        'sku',
+        'price',
+        'compare_at_price',
+        'stock_quantity',
+        'brand',
+        'weight',
+        'weight_unit',
+        'status',
+    }
+    unsupported_fields = set(data) - update_fields
+    if unsupported_fields:
+        fields = ', '.join(sorted(unsupported_fields))
+        raise ValueError(f"Unsupported product fields: {fields}")
+
+    product = Product.query.filter_by(id=product_id).first()
+    if not product:
+        return None
+
+    for field in update_fields:
+        if field in data:
+            setattr(product, field, data[field])
+
+    db.session.commit()
+    return product
+
+# delete a Product
+
+def archive_product(product_id):
+    product = Product.query.filter_by(id=product_id).first()
+    if not product:
+        return None
+
+    product.status = 'archived'
+    db.session.commit()
+    return product

@@ -50,4 +50,8 @@ class Product(db.Model):
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), 
                            onupdate=lambda: datetime.now(timezone.utc))
     
-    
+    category_id = db.Column(
+    db.Integer,
+    db.ForeignKey('categories.id'),
+    nullable=True
+    )

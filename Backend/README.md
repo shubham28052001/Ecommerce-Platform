@@ -220,6 +220,171 @@ GET /api/test-email
 
 This endpoint sends a test message to the recipient configured in `app/routes/health.py`.
 
+## Products API
+
+Product routes require an access token unless stated otherwise.
+
+### Create Product
+
+```http
+POST /api/products/
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+Admin access is required. Send the product fields:
+
+```json
+{
+  "name": "Example product",
+  "slug": "example-product",
+  "sku": "EXAMPLE-001",
+  "description": "A sample product",
+  "price": 19.99,
+  "compare_at_price": null,
+  "stock_quantity": 10,
+  "brand": null,
+  "weight": null,
+  "weight_unit": null,
+  "status": "active"
+}
+```
+
+### Get All Products
+
+```http
+GET /api/products/
+Authorization: Bearer <access_token>
+```
+
+Returns products ordered by creation date. Admins can see products in any status; other users see active products only.
+
+### Get Product by ID
+
+```http
+GET /api/products/<product_id>
+Authorization: Bearer <access_token>
+```
+
+Returns the product when it exists and is visible to the authenticated user. Admins can retrieve products in any status; other users can retrieve active products only. A missing or inaccessible product returns `404`.
+
+```json
+{
+  "success": true,
+  "product": {
+    "id": 1,
+    "name": "Example product",
+    "slug": "example-product",
+    "sku": "EXAMPLE-001",
+    "description": null,
+    "price": "19.99",
+    "compare_at_price": null,
+    "stock_quantity": 10,
+    "brand": null,
+    "status": "active"
+  }
+}
+```
+
+### Update Product
+
+```http
+PATCH /api/products/<product_id>
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+```
+
+Admin access is required. Send one or more fields to update; omitted fields stay unchanged. Updatable fields are `name`, `slug`, `description`, `sku`, `price`, `compare_at_price`, `stock_quantity`, `brand`, `weight`, `weight_unit`, and `status`.
+
+```json
+{
+  "price": 24.99,
+  "stock_quantity": 8
+}
+```
+
+An unknown field or empty request returns `400`. A product ID that does not exist returns `404`.
+
+### Delete Product
+
+```http
+DELETE /api/products/<product_id>
+Authorization: Bearer <admin_access_token>
+```
+
+Admin access is required. This soft-deletes the product by setting its status to `archived`; the product remains in the database and can still be viewed by admins. A product ID that does not exist returns `404`.
+
+## Categories API
+
+### Get All Categories
+
+```http
+GET /api/categories/
+Authorization: Bearer <access_token>
+```
+
+Returns categories ordered by creation date. Admins can see all categories; other users see active categories only.
+
+### Get Single Category
+
+```http
+GET /api/categories/<id>
+Authorization: Bearer <access_token>
+```
+
+Returns the requested category if it exists and is visible to the authenticated user. Admins can see inactive categories; other users can see active categories only. A missing or inactive category returns `404` to non-admin users.
+
+### Create Category
+
+```http
+POST /api/categories/
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+```
+
+Admin access is required. `name` and `slug` are required; the remaining fields are optional.
+
+```json
+{
+  "name": "Electronics",
+  "slug": "electronics",
+  "description": "Electronic devices and accessories",
+  "image": null,
+  "parent_id": null,
+  "is_active": true
+}
+```
+
+Duplicate names or slugs return `409`. A nonexistent parent category returns `404`.
+
+### Update Category
+
+```http
+PATCH /api/categories/<id>
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+```
+
+Admin access is required. Send one or more category fields to update; omitted fields stay unchanged. Updatable fields are `name`, `slug`, `description`, `image`, `parent_id`, and `is_active`.
+
+```json
+{
+  "name": "Mobile Phones",
+  "is_active": false
+}
+```
+
+Invalid fields or parent cycles return `400`; duplicate names or slugs return `409`; a missing category or parent returns `404`.
+
+### Archive Category
+
+```http
+DELETE /api/categories/<id>
+Authorization: Bearer <admin_access_token>
+```
+
+Admin access is required. This soft-archives the category by setting `is_active` to `false`; the category remains in the database and is still visible to admins. A category ID that does not exist returns `404`.
+
 ## Authentication API
 
 ### Register
@@ -334,6 +499,16 @@ The access and refresh JWT IDs are stored in `token_blocklist`, so both tokens a
 | `GET` | `/api/health` | Public |
 | `GET` | `/api/db-health` | Public |
 | `GET` | `/api/test-email` | Public |
+| `GET` | `/api/categories/` | Access token |
+| `GET` | `/api/categories/<id>` | Access token |
+| `POST` | `/api/categories/` | Admin access token |
+| `PATCH` | `/api/categories/<id>` | Admin access token |
+| `DELETE` | `/api/categories/<id>` | Admin access token |
+| `POST` | `/api/products/` | Admin access token |
+| `GET` | `/api/products/` | Access token |
+| `GET` | `/api/products/<product_id>` | Access token |
+| `PATCH` | `/api/products/<product_id>` | Admin access token |
+| `DELETE` | `/api/products/<product_id>` | Admin access token |
 | `POST` | `/api/auth/register` | Public |
 | `GET` | `/api/auth/verify-email/<token>` | Public |
 | `POST` | `/api/auth/login` | Public |
