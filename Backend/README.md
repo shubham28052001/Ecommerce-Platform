@@ -314,6 +314,74 @@ Authorization: Bearer <admin_access_token>
 
 Admin access is required. This soft-deletes the product by setting its status to `archived`; the product remains in the database and can still be viewed by admins. A product ID that does not exist returns `404`.
 
+## Product Variants API
+
+### Get Product Variants
+
+```http
+GET /api/products/<product_id>/variants/
+Authorization: Bearer <access_token>
+```
+
+Returns variants for an accessible product. Customers see only active variants of active products; admins can see inactive variants and variants belonging to products in any status.
+
+### Get Product Variant by ID
+
+```http
+GET /api/products/<product_id>/variants/<variant_id>
+Authorization: Bearer <access_token>
+```
+
+Returns a variant when it belongs to the requested product and is visible to the authenticated user.
+
+### Create Product Variant
+
+```http
+POST /api/products/<product_id>/variants/
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+```
+
+Admin access is required. `sku` and `price` are required.
+
+```json
+{
+  "sku": "PHONE-BLACK-128",
+  "price": 499.99,
+  "stock_quantity": 10,
+  "image": null,
+  "is_active": true
+}
+```
+
+### Update Product Variant
+
+```http
+PATCH /api/products/<product_id>/variants/<variant_id>
+Authorization: Bearer <admin_access_token>
+Content-Type: application/json
+```
+
+Admin access is required. Send one or more of `sku`, `price`, `stock_quantity`, `image`, and `is_active`.
+
+```json
+{
+  "price": 459.99,
+  "stock_quantity": 8
+}
+```
+
+Unknown fields or invalid values return `400`; duplicate SKUs return `409`; a missing product or variant returns `404`.
+
+### Delete Product Variant
+
+```http
+DELETE /api/products/<product_id>/variants/<variant_id>
+Authorization: Bearer <admin_access_token>
+```
+
+Admin access is required. This soft-deletes the variant by setting `is_active` to `false`.
+
 ## Categories API
 
 ### Get All Categories

@@ -7,6 +7,7 @@ from app.routes.category import category_bp
 from app.extensions import db, migrate, jwt, bcrypt,mail
 from app.models import User,product
 from app.models.token_blocklist import TokenBlocklist 
+from app.routes.product_variant import product_variant_bp
 
 
 @jwt.token_in_blocklist_loader
@@ -28,4 +29,5 @@ def create_app():
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(product_bp, url_prefix='/api/products')
     app.register_blueprint(category_bp, url_prefix='/api/categories')
+    app.register_blueprint(product_variant_bp,url_prefix='/api/products')
     return app

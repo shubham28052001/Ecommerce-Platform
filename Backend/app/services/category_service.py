@@ -39,7 +39,6 @@ def get_all_categories(user):
     query = Category.query
     if user.role != 'admin':
         query = query.filter_by(is_active=True)
-
     return query.order_by(Category.created_at.desc()).all()
 
 
@@ -47,10 +46,9 @@ def get_category_by_id(user, category_id):
     query = Category.query.filter_by(id=category_id)
     if user.role != 'admin':
         query = query.filter_by(is_active=True)
-
     return query.first()
 
-
+ 
 def update_category(category_id, data):
     update_fields = {
         'name',

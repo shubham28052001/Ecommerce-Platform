@@ -55,3 +55,10 @@ class Product(db.Model):
     db.ForeignKey('categories.id'),
     nullable=True
     )
+    
+    variants = db.relationship(
+    'ProductVariant',
+    backref='product',
+    lazy=True,
+    cascade='all, delete-orphan'
+    )
