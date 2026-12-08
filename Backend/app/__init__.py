@@ -1,4 +1,5 @@
 from flask import Flask
+from flask_cors import CORS
 from config import Config
 from app.routes.health import health_bp
 from app.routes.auth import auth_bp
@@ -19,6 +20,16 @@ def check_if_token_revoked(jwt_header, jwt_payload):
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": app.config["CORS_ALLOWED_ORIGINS"],
+                "allow_headers": ["Content-Type", "Authorization"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            }
+        },
+    )
 
     db.init_app(app)
     migrate.init_app(app, db)

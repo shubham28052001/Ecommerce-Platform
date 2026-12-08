@@ -105,9 +105,26 @@ def update_category(category_id, data):
 
 def archive_category(category_id):
     category = Category.query.filter_by(id=category_id).first()
+
     if not category:
         return None
 
+    active_children = Category.query.filter_by(
+        parent_id=category_id,
+        is_active=True
+    ).first()
+
+    if active_children:
+        raise ValueError(
+            "Cannot archive category while active child categories exist"
+        )
+
     category.is_active = False
-    db.session.commit()
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
     return category

@@ -232,7 +232,16 @@ def edit_category(category_id):
 @jwt_required()
 @admin_required
 def delete_category(category_id):
-    category = archive_category(category_id)
+
+    try:
+        category = archive_category(category_id)
+
+    except ValueError as error:
+        return jsonify({
+            "success": False,
+            "message": str(error)
+        }), 409
+
     if not category:
         return jsonify({
             "success": False,
