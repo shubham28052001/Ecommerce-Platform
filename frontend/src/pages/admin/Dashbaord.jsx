@@ -1,4 +1,3 @@
-import React from 'react'
 
 function Dashboard() {
   return (
@@ -7,11 +6,11 @@ function Dashboard() {
         Dashboard Overview
       </h1>
 
-      <p className="mt-2 text-gray-500">
-        Welcome to your Ecommerce Admin Panel.
+      <p className="text-gray-500 mt-2">
+        Welcome back, Admin!
       </p>
     </div>
-  )
+  );
 }
 
-export default Dashboard
+export default Dashboard;

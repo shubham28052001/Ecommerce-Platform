@@ -1,92 +1,114 @@
-import axios from 'axios'
-import {
-  clearStoredSession,
-  getStoredSession,
-  saveStoredSession,
-} from './authSession.js'
 
-const baseURL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api'
+import axios from "axios";
+
 const api = axios.create({
-  baseURL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+    baseURL: import.meta.env.VITE_API_BASE_URL,
+    headers: {
+        "Content-Type": "application/json",
+    },
+});
 
-let refreshRequest
+const refreshClient = axios.create({
+    baseURL: import.meta.env.VITE_API_BASE_URL,
+});
 
-api.interceptors.request.use((config) => {
-  const session = getStoredSession()
-  if (session?.accessToken) {
-    config.headers.Authorization = `Bearer ${session.accessToken}`
-  }
-  return config
-})
+// Request Interceptor
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem("access_token");
 
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+    failedQueue.forEach((promise) => {
+        if (error) {
+            promise.reject(error);
+        } else {
+            promise.resolve(token);
+        }
+    });
+
+    failedQueue = [];
+};
+
+// Response Interceptor
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config
-    const requestUrl = originalRequest?.url || ''
-    const isAuthRequest =
-      requestUrl.includes('/auth/login') ||
-      requestUrl.includes('/auth/register') ||
-      requestUrl.includes('/auth/refresh-token')
+    (response) => response,
 
-    if (
-      error.response?.status !== 401 ||
-      !originalRequest ||
-      originalRequest._retry ||
-      isAuthRequest
-    ) {
-      return Promise.reject(error)
-    }
+    async (error) => {
+        const originalRequest = error.config;
 
-    const session = getStoredSession()
-    if (!session?.refreshToken) {
-      return Promise.reject(error)
-    }
+        if (
+            error.response?.status !== 401 ||
+            originalRequest._retry ||
+            originalRequest.url?.includes("/auth/login") ||
+            originalRequest.url?.includes("/auth/refresh-token")
+        ) {
+            return Promise.reject(error);
+        }
 
-    originalRequest._retry = true
+        if (isRefreshing) {
+            return new Promise((resolve, reject) => {
+                failedQueue.push({ resolve, reject });
+            }).then((token) => {
+                originalRequest.headers.Authorization = `Bearer ${token}`;
+                return api(originalRequest);
+            });
+        }
 
-    try {
-      if (!refreshRequest) {
-        refreshRequest = axios
-          .post(
-            `${baseURL}/auth/refresh-token`,
-            {},
-            {
-              headers: {
-                Authorization: `Bearer ${session.refreshToken}`,
-              },
-            },
-          )
-          .then((response) => {
-            const latestSession = getStoredSession()
-            if (!latestSession) {
-              throw new Error('Authentication session is no longer available')
+        originalRequest._retry = true;
+        isRefreshing = true;
+
+        try {
+            const refreshToken = localStorage.getItem("refresh_token");
+
+            if (!refreshToken) {
+                throw new Error("Refresh token not found");
             }
 
-            const updatedSession = {
-              ...latestSession,
-              accessToken: response.data.access_token,
-            }
-            saveStoredSession(updatedSession)
-            return updatedSession.accessToken
-          })
-          .finally(() => {
-            refreshRequest = null
-          })
-      }
+            const response = await refreshClient.post(
+                "/auth/refresh-token",
+                {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${refreshToken}`,
+                    },
+                }
+            );
 
-      const accessToken = await refreshRequest
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`
-      return await api(originalRequest)
-    } catch (refreshError) {
-      clearStoredSession(true)
-      return Promise.reject(refreshError)
+            const newAccessToken = response.data.access_token;
+
+            localStorage.setItem("access_token", newAccessToken);
+
+            processQueue(null, newAccessToken);
+
+            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+            return api(originalRequest);
+
+        } catch (refreshError) {
+            processQueue(refreshError, null);
+
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+            window.dispatchEvent(new Event("auth:logout"));
+
+            return Promise.reject(refreshError);
+
+        } finally {
+            isRefreshing = false;
+        }
     }
-  },
-)
+);
 
-export default api
+export default api;

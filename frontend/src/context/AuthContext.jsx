@@ -1,57 +1,114 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { login as loginRequest, register as registerRequest } from '../services/authApi.js'
+
+import { createContext, useState, useEffect } from "react";
 import {
-  getStoredSession,
-  saveStoredSession,
-} from '../services/authSession.js'
+    loginUser,
+    logoutUser,
+    getCurrentUser
+} from "../services/authService";
 
-const AuthContext = createContext(null)
+export const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [session, setSession] = useState(getStoredSession)
+export const AuthProvider = ({ children }) => {
 
-  useEffect(() => {
-    function handleSessionExpired() {
-      setSession(null)
-    }
+    const [user, setUser] = useState(null);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [loading, setLoading] = useState(true);
 
-    window.addEventListener('auth:session-expired', handleSessionExpired)
-    return () => {
-      window.removeEventListener('auth:session-expired', handleSessionExpired)
-    }
-  }, [])
+    // Store both tokens and update the in-memory user after successful login.
+    const login = async (credentials) => {
+        const response = await loginUser(credentials);
 
-  async function login(email, password) {
-    const response = await loginRequest(email, password)
-    const { user, tokens } = response.data.data
-    const nextSession = {
-      user,
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-    }
+        const userData = response.data.user;
+        const accessToken = response.data.tokens.access_token;
+        const refreshTokenValue = response.data.tokens.refresh_token;
 
-    saveStoredSession(nextSession)
-    setSession(nextSession)
-    return user
-  }
+        localStorage.setItem("access_token", accessToken);
+        localStorage.setItem("refresh_token", refreshTokenValue);
 
-  async function register(fullName, email, password) {
-    const response = await registerRequest(fullName, email, password)
-    return response.data.data.email_sent
-  }
+        setUser(userData);
+        setIsAuthenticated(true);
 
-  return (
-    <AuthContext.Provider value={{ user: session?.user ?? null, login, register }}>
-      {children}
-    </AuthContext.Provider>
-  )
-}
+        return userData;
+    };
 
+    // Revoke the session when possible, but always clear local auth state.
+    const logout = async () => {
+        const refreshTokenValue = localStorage.getItem("refresh_token");
 
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}
+        try {
+            if (refreshTokenValue) {
+                await logoutUser(refreshTokenValue);
+            }
+        } finally {
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+
+            setUser(null);
+            setIsAuthenticated(false);
+        }
+    };
+
+    // Validate saved credentials on startup before rendering protected content.
+    useEffect(() => {
+        const restoreSession = async () => {
+            try {
+                const accessToken = localStorage.getItem("access_token");
+                const refreshTokenValue = localStorage.getItem("refresh_token");
+
+                if (!accessToken && !refreshTokenValue) {
+                    return;
+                }
+
+                const response = await getCurrentUser();
+
+                setUser(response.data.user);
+                setIsAuthenticated(true);
+
+            } catch (error) {
+                console.error("Session restoration failed:", error);
+
+                localStorage.removeItem("access_token");
+                localStorage.removeItem("refresh_token");
+
+                setUser(null);
+                setIsAuthenticated(false);
+
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        restoreSession();
+    }, []);
+
+    // Keep context state in sync when the API interceptor expires the session.
+    useEffect(() => {
+        const handleAuthLogout = () => {
+            setUser(null);
+            setIsAuthenticated(false);
+
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+        };
+
+        window.addEventListener("auth:logout", handleAuthLogout);
+
+        return () => {
+            window.removeEventListener("auth:logout", handleAuthLogout);
+        };
+    }, []);
+
+    return (
+        <AuthContext.Provider
+            value={{
+                user,
+                isAuthenticated,
+                loading,
+                login,
+                logout
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
+    );
+};

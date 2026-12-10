@@ -1,1 +1,18 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-serif: "Cormorant Garamond", serif;
+  --font-display: "Playfair Display", serif;
+
+  --color-velora-black: #111111;
+  --color-velora-gold: #D4AF37;
+  --color-velora-gold-hover: #B8962E;
+  --color-velora-white: #FFFFFF;
+  --color-velora-ivory: #F5F1E8;
+  --color-velora-gray: #777777;
+  --color-velora-border: #E5E5E5;
+}

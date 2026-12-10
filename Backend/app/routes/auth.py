@@ -160,6 +160,51 @@ def refresh():
     }),200
     
 
+@auth_bp.route('/me',methods=['GET'])
+@jwt_required()
+def get_current_user():
+    current_user_id = get_jwt_identity()
+
+    user = User.query.get(current_user_id)
+
+    if not user:
+        return jsonify({
+            "success": False,
+            "message": "User not found"
+        }), 404
+        
+    if not user.is_active:
+        return jsonify({
+            "success": False,
+            "message": "Account is inactive"
+        }), 403
+
+    return jsonify({
+        "success": True,
+        "message": "Current user retrieved successfully",
+        "data": {
+            "user": {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "phone_number": user.phone_number,
+                "profile_image": user.profile_image,
+                "role": user.role,
+                "is_active": user.is_active,
+                "is_verified": user.is_verified,
+                "created_at": user.created_at.isoformat(),
+                "updated_at": user.updated_at.isoformat(),
+                "last_login_at": (
+                    user.last_login_at.isoformat()
+                    if user.last_login_at else None
+                )
+            }
+        }
+    }), 200
+    
+    
+    
+
 @auth_bp.route('/logout', methods=['POST'])
 @jwt_required()
 def logout():
@@ -215,4 +260,5 @@ def logout():
             "success": False,
             "message": "Invalid or expired refresh token"
         }), 401
+    
     

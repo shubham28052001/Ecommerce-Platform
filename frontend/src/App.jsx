@@ -1,51 +1,36 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { useAuth } from './context/AuthContext.jsx'
-import AdminLayout from './layout/AdminLayout.jsx'
-import StoreHeader from './layout/StoreHeader.jsx'
-import Dashboard from './pages/Dashboard.jsx'
-import HomePage from './pages/HomePage.jsx'
-import LoginPage from './pages/LoginPage.jsx'
-import RegisterPage from './pages/RegisterPage.jsx'
 
-function StoreLayout() {
-  return (
-    <>
-      <StoreHeader />
-      <Outlet />
-    </>
-  )
-}
-
-function AdminRoute() {
-  const { user } = useAuth()
-
-  if (!user) {
-    return <Navigate to="/login" replace />
-  }
-
-  if (user.role !== 'admin') {
-    return <Navigate to="/" replace />
-  }
-
-  return <AdminLayout />
-}
+import { Route, Routes } from "react-router-dom";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Home from "./pages/Home";
+import AdminLayout from "./layout/AdminLayout";
+import Dashboard from "./pages/admin/Dashbaord";
+import Products from "./pages/admin/Products";
+import Categories from "./pages/admin/Categories";
+import Orders from "./pages/admin/Orders";
+import Customers from "./pages/admin/Customers";
+import Navbar from "./component/common/Navbar";
 
 function App() {
   return (
+    <>
+
+    <Navbar/>
     <Routes>
-      <Route element={<StoreLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-      </Route>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
-      <Route path="/admin" element={<AdminRoute />}>
+      <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
+        <Route path="products" element={<Products />} />
+        <Route path="categories" element={<Categories/>}/>
+        <Route path="orders" element={<Orders/>}/>
+        <Route path="customers" element={<Customers/>} />
       </Route>
-
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-  )
+    </>
+  );
 }
 
-export default App
+export default App;

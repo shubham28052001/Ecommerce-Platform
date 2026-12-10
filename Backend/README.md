@@ -535,6 +535,15 @@ The response includes user details and both tokens:
 
 Login returns `403` when the email is not verified or the account is inactive.
 
+### Current User
+
+```http
+GET /api/auth/me
+Authorization: Bearer <access_token>
+```
+
+Returns the authenticated user's profile details.
+
 ### Refresh Access Token
 
 ```http
@@ -580,6 +589,7 @@ The access and refresh JWT IDs are stored in `token_blocklist`, so both tokens a
 | `POST` | `/api/auth/register` | Public |
 | `GET` | `/api/auth/verify-email/<token>` | Public |
 | `POST` | `/api/auth/login` | Public |
+| `GET` | `/api/auth/me` | Access token |
 | `POST` | `/api/auth/refresh-token` | Refresh token |
 | `POST` | `/api/auth/logout` | Access token |
 
